@@ -1,0 +1,220 @@
+CREATE TABLE Customer (
+    Customer_ID INT PRIMARY KEY,
+    Name VARCHAR(100),
+    Phone VARCHAR(15),
+    Address VARCHAR(200),
+    Email VARCHAR(100)
+);
+
+CREATE TABLE Supplier (
+    Supplier_ID INT PRIMARY KEY,
+    Name VARCHAR(100),
+    Contact_No VARCHAR(15),
+    Address VARCHAR(200)
+);
+
+CREATE TABLE Product (
+    Product_ID INT PRIMARY KEY,
+    Name VARCHAR(100),
+    Category VARCHAR(20), 
+    Scale VARCHAR(20),    
+    Price DECIMAL(10,2),
+    Stock_Quantity INT
+);
+
+CREATE TABLE Sales (
+    Invoice_ID INT PRIMARY KEY,
+    Date DATE,
+    Customer_ID INT,
+    Total_Amount DECIMAL(12,2),
+    FOREIGN KEY (Customer_ID) REFERENCES Customer(Customer_ID)
+);
+
+CREATE TABLE Sales_Detail (
+    Invoice_ID INT,
+    Product_ID INT,
+    Quantity INT,
+    Subtotal DECIMAL(12,2),
+    PRIMARY KEY (Invoice_ID, Product_ID),
+    FOREIGN KEY (Invoice_ID) REFERENCES Sales(Invoice_ID),
+    FOREIGN KEY (Product_ID) REFERENCES Product(Product_ID)
+);
+
+CREATE TABLE Purchase_Detail (
+    Purchase_ID INT PRIMARY KEY,
+    Date DATE,
+    Supplier_ID INT,
+    Total_Cost DECIMAL(12,2),
+    FOREIGN KEY (Supplier_ID) REFERENCES Supplier(Supplier_ID)
+);
+
+CREATE TABLE Purchase_Product (
+    Purchase_ID INT,
+    Product_ID INT,
+    Quantity INT,
+    Cost DECIMAL(12,2),
+    PRIMARY KEY (Purchase_ID, Product_ID),
+    FOREIGN KEY (Purchase_ID) REFERENCES Purchase_Detail(Purchase_ID),
+    FOREIGN KEY (Product_ID) REFERENCES Product(Product_ID)
+);
+
+INSERT INTO Customer VALUES
+(1, 'Sharma Traders', '9876543210', 'Delhi', 'sharma@gmail.com'),
+(2, 'Khan Textiles', '9123456780', 'Mumbai', 'khan@gmail.com'),
+(3, 'Patel Exports', '9988776655', 'Ahmedabad', 'patel@gmail.com');
+
+INSERT INTO Supplier VALUES
+(1, 'Arvind Mills', '9822334455', 'Ahmedabad'),
+(2, 'Birla Jute', '9765432100', 'Kolkata'),
+(3, 'Raymond Wool', '9654321987', 'Mumbai'),
+(4, 'Kanchipuram Weavers', '9123987456', 'Tamil Nadu');
+
+INSERT INTO Product VALUES
+(101, 'Banaras Cotton Saree', 'Cotton', 'Small', 1500.00, 50),
+(102, 'Cotton Shirts', 'Cotton', 'Large', 800.00, 500),
+(103, 'Jute Bag', 'Jute', 'Small', 300.00, 200),
+(104, 'Industrial Jute Roll', 'Jute', 'Large', 2000.00, 100),
+(105, 'Kashmiri Wool Shawl', 'Wool', 'Small', 2500.00, 40),
+(106, 'Raymond Wool Suit', 'Wool', 'Large', 7000.00, 150),
+(107, 'Kanchipuram Silk Saree', 'Silk', 'Medium', 6000.00, 80),
+(108, 'Silk Scarves', 'Silk', 'Small', 1200.00, 120);
+
+INSERT INTO Sales VALUES
+(201, '2025-09-01', 1, 50000.00),
+(202, '2025-09-05', 2, 75000.00),
+(203, '2025-09-10', 3, 90000.00);
+
+INSERT INTO Sales_Detail VALUES
+(201, 101, 10, 15000.00),
+(201, 103, 20, 6000.00),
+(202, 102, 50, 40000.00),
+(202, 104, 10, 20000.00),
+(203, 105, 5, 12500.00),
+(203, 107, 10, 60000.00);
+
+INSERT INTO Purchase_Detail VALUES
+(301, '2025-08-20', 1, 120000.00),
+(302, '2025-08-22', 2, 80000.00),
+(303, '2025-08-25', 3, 95000.00),
+(304, '2025-08-28', 4, 70000.00);
+
+INSERT INTO Purchase_Product VALUES
+(301, 101, 100, 100000.00),
+(302, 103, 200, 60000.00),
+(303, 105, 40, 80000.00),
+(304, 107, 80, 65000.00);
+
+CREATE VIEW RevenueByScale AS
+SELECT P.Scale, SUM(SD.Subtotal) AS TotalRevenue
+FROM Sales_Detail SD
+JOIN Product P ON SD.Product_ID = P.Product_ID
+GROUP BY P.Scale;
+
+CREATE VIEW SalesByIndustryType AS
+SELECT P.Category, SUM(SD.Subtotal) AS TotalSales
+FROM Sales_Detail SD
+JOIN Product P ON SD.Product_ID = P.Product_ID
+GROUP BY P.Category;
+
+CREATE VIEW TopCustomers AS
+SELECT C.Name, SUM(S.Total_Amount) AS TotalSpent
+FROM Customer C
+JOIN Sales S ON C.Customer_ID = S.Customer_ID
+GROUP BY C.Name
+ORDER BY TotalSpent DESC;
+
+CREATE VIEW SupplierScale AS
+SELECT S.Name AS SupplierName, P.Scale, COUNT(*) AS ProductsSupplied
+FROM Supplier S
+JOIN Purchase_Detail PD ON S.Supplier_ID = PD.Supplier_ID
+JOIN Purchase_Product PP ON PD.Purchase_ID = PP.Purchase_ID
+JOIN Product P ON PP.Product_ID = P.Product_ID
+GROUP BY S.Name, P.Scale;
+
+CREATE VIEW StockByCategory AS
+SELECT Category, SUM(Stock_Quantity) AS TotalStock
+FROM Product
+GROUP BY Category;
+
+-- 1. Show all customers
+SELECT * FROM Customer;
+
+-- 2. Show all suppliers
+SELECT * FROM Supplier;
+
+-- 3. Show all products
+SELECT * FROM Product;
+
+-- 4. Show all sales invoices
+SELECT * FROM Sales;
+
+-- 5. Show all purchase records
+SELECT * FROM Purchase_Detail;
+
+-- 6. Find total sales per customer
+SELECT c.Customer_ID, c.Name, SUM(s.Total_Amount) AS Total_Sales
+FROM Customer c
+JOIN Sales s ON c.Customer_ID = s.Customer_ID
+GROUP BY c.Customer_ID, c.Name;
+
+-- 7. Find top 3 customers by sales
+SELECT c.Name, SUM(s.Total_Amount) AS Total_Sales
+FROM Customer c
+JOIN Sales s ON c.Customer_ID = s.Customer_ID
+GROUP BY c.Name
+ORDER BY Total_Sales DESC
+LIMIT 3;
+
+-- 8. Find stock of each product
+SELECT Product_ID, Name, Stock_Quantity
+FROM Product;
+
+-- 9. List all products with their categories
+SELECT Name, Category, Price, Stock_Quantity
+FROM Product
+ORDER BY Category;
+
+-- 10. Find total purchases from each supplier
+SELECT s.Supplier_ID, s.Name, SUM(pd.Total_Cost) AS Total_Purchase
+FROM Supplier s
+JOIN Purchase_Detail pd ON s.Supplier_ID = pd.Supplier_ID
+GROUP BY s.Supplier_ID, s.Name;
+
+-- 11. Find total sales per product
+SELECT p.Name, SUM(sd.Quantity) AS Total_Quantity_Sold, SUM(sd.Subtotal) AS Revenue
+FROM Sales_Detail sd
+JOIN Product p ON sd.Product_ID = p.Product_ID
+GROUP BY p.Name;
+
+-- 12. Find top 5 best-selling products
+SELECT p.Name, SUM(sd.Quantity) AS Total_Sold
+FROM Sales_Detail sd
+JOIN Product p ON sd.Product_ID = p.Product_ID
+GROUP BY p.Name
+ORDER BY Total_Sold DESC
+LIMIT 5;
+
+-- 13. Sales per textile category (Cotton, Silk, Wool, Jute)
+SELECT p.Category, SUM(sd.Subtotal) AS Total_Sales
+FROM Sales_Detail sd
+JOIN Product p ON sd.Product_ID = p.Product_ID
+GROUP BY p.Category;
+
+-- 14. Find the most profitable category
+SELECT p.Category, SUM(sd.Subtotal) AS Revenue
+FROM Sales_Detail sd
+JOIN Product p ON sd.Product_ID = p.Product_ID
+GROUP BY p.Category
+ORDER BY Revenue DESC
+LIMIT 1;
+
+
+-- 15. Compare sales vs purchases (profit estimation)
+SELECT 
+    (SELECT SUM(sd.Subtotal) FROM Sales_Detail sd) AS Total_Sales,
+    (SELECT SUM(pd.Total_Cost) FROM Purchase_Detail pd) AS Total_Purchases,
+    (SELECT SUM(sd.Subtotal) FROM Sales_Detail sd) - 
+    (SELECT SUM(pd.Total_Cost) FROM Purchase_Detail pd) AS Profit;
+
+SELECT * FROM RevenueByScale;
+SELECT * FROM TopCustomers LIMIT 10;
